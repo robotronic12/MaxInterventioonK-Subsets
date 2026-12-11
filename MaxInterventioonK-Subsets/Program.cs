@@ -12,13 +12,16 @@ namespace MaxInterventionK_Subsets
         private static void Main(string[] args)
         {
             string targetPath;
+            bool shouldCleanResults = false;
+
+            // Procesar argumentos
             if (args.Length == 0)
             {
                 string solutionDir = Path.GetFullPath(
                     Path.Combine(AppContext.BaseDirectory, "..", "..", "..")
                 );
 
-                string resultsDir = Path.Combine(solutionDir, "instances", "type1");
+                string resultsDir = Path.Combine(solutionDir, "instances");
 
                 Console.WriteLine($"Taken default folder: {resultsDir}");
                 targetPath = resultsDir;
@@ -26,6 +29,12 @@ namespace MaxInterventionK_Subsets
             else
             {
                 targetPath = args[0];
+
+                // Verificar si hay argumento para limpiar resultados
+                if (args.Length > 1 && (args[1] == "--clean" || args[1] == "-c"))
+                {
+                    shouldCleanResults = true;
+                }
             }
 
             string[] instanceFiles;
@@ -58,10 +67,11 @@ namespace MaxInterventionK_Subsets
                 return;
             }
 
-            // foreach (string instanceFile in instanceFiles)
-            // {
-            //     ExecuteInstance(instanceFile);
-            // }
+            // Limpiar resultados antiguos si se especificó el argumento
+            if (shouldCleanResults)
+            {
+                CleanOldResults();
+            }
 
             Parallel.ForEach(instanceFiles, instanceFile =>
             {
@@ -71,6 +81,7 @@ namespace MaxInterventionK_Subsets
             Console.WriteLine("All instances have finished.");
         }
 
+        
 
         private static void ExecuteInstance(string filePath)
         {
@@ -158,6 +169,41 @@ namespace MaxInterventionK_Subsets
 
             Console.WriteLine($"Finished processing instance succesfully: {Path.GetFileName(filePath)}");
             SaveResults(filePath, crashReports, algorithms);
+        }
+
+        private static void CleanOldResults()
+        {
+            string path = Path.GetFullPath(
+                    Path.Combine(AppContext.BaseDirectory, "..", "..", "..")
+                );
+            path = Path.Combine(path, "results", "IndividualResults");
+
+            try
+            {
+                Console.WriteLine("Cleaning old result files...");
+
+                // Buscar archivos CSV (tablas de resultados) en la carpeta y subcarpetas
+                string[] csvFiles = Directory.GetFiles(path, "*.csv", SearchOption.AllDirectories);
+                foreach (string csvFile in csvFiles)
+                {
+                    File.Delete(csvFile);
+                    Console.WriteLine($"Deleted: {csvFile}");
+                }
+
+                // Buscar archivos de log de errores
+                string[] errorLogFiles = Directory.GetFiles(path, "ErrorLog_*.txt", SearchOption.AllDirectories);
+                foreach (string logFile in errorLogFiles)
+                {
+                    File.Delete(logFile);
+                    Console.WriteLine($"Deleted: {logFile}");
+                }
+
+                Console.WriteLine("Old result files cleaned successfully.");
+            }
+            catch (Exception exception)
+            {
+                Console.WriteLine($"Error cleaning old results: {exception.Message}");
+            }
         }
 
         private static void SaveResults(string path, Queue<string> crashReports, List<IAlgorithm> algorithms)

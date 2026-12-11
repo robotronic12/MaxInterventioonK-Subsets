@@ -15,9 +15,9 @@ namespace MaxInterventionK_Subsets
         private float _alpha;
         private int _nIterations;
         private int _nImprovements;
-        private RandomManager _random;
         private GraspType _graspType;
         private ImprovementType _improvementType;
+        private RandomType _randomType = RandomType.Default;
 
         public GRASP(Instance instance, float alpha, int nIterations, int nImprovements, GraspType GraspType, ImprovementType improvementType) 
         {
@@ -35,13 +35,11 @@ namespace MaxInterventionK_Subsets
 
             _instance = instance;
 
-            _random = new RandomManager();
-
             if (_alpha < 0)
-                _alpha = _random.Value();
-
-            if (GraspType == GraspType.BiasedGRASP)
-                _random.SetRandomType(RandomType.Geometric);            
+                _alpha = RandomManager.Value();    
+            
+            if(_graspType == GraspType.BiasedGRASP)
+                _randomType = RandomType.Geometric;
 
             _bestSolution = new Solution(instance);
         }
@@ -112,21 +110,17 @@ namespace MaxInterventionK_Subsets
         private Solution Improve(Solution solution)
         {
             Solution bestSol = solution.Clone();
-            bool improved = false;
-
-            // A separate random manager is used so that the geometric distribution does not affect the improvement process
-            var impRandom = new RandomManager();
 
             for (int impAtempts = 0; impAtempts < _nImprovements; impAtempts++)
             {
                 switch(_improvementType)
                 {
                     case ImprovementType.FirstImprovement:
-                        bestSol = FirstImprove(bestSol);
+                        bestSol = FirstImprove(bestSol.Clone());
                         break;
 
                     case ImprovementType.BestImprovement:
-                        bestSol = BestImprove(bestSol);
+                        bestSol = BestImprove(bestSol.Clone());
                         break;
 
                     default:
@@ -149,7 +143,6 @@ namespace MaxInterventionK_Subsets
         private Solution FirstImprove(Solution bestSol)
         {
             bool improved = false;
-            RandomManager impRandom = new RandomManager();
 
             do
             {
@@ -164,7 +157,7 @@ namespace MaxInterventionK_Subsets
                 }
 
                 // Remove a random element
-                int elementToRemove = bestSol.GetElements().ElementAt(impRandom.Next(bestSol.GetElementCount()));
+                int elementToRemove = bestSol.GetElements().ElementAt(RandomManager.Next(bestSol.GetElementCount(), _randomType));
 
                 // We remove the element from the solution and add it to the explored elements
                 // If the element cannot be removed, we throw an exception
@@ -174,7 +167,7 @@ namespace MaxInterventionK_Subsets
                 while (candidateElements.Count > 0)
                 {
                     // We add a random element from the candidate list to the solution
-                    int nextElement = candidateElements.ElementAt(impRandom.Next(candidateElements.Count));
+                    int nextElement = candidateElements.ElementAt(RandomManager.Next(candidateElements.Count, _randomType));
                     candidateElements.Remove(nextElement);
 
                     if (improvedSol.AddElement(nextElement))
@@ -248,7 +241,7 @@ namespace MaxInterventionK_Subsets
                 throw new InvalidOperationException($"Error: No candidates available to select an element.");
             }
 
-            int index = _random.Next(priorityList.Count);
+            int index = RandomManager.Next(priorityList.Count, _randomType);
             int element = priorityList.RemoveElementAt(index).ElementId;
 
             candidateList.Remove(element);
@@ -294,7 +287,7 @@ namespace MaxInterventionK_Subsets
             if (candidateList.Count == 0)
                 return -1;
 
-            int index = _random.Next(candidateList.Count);
+            int index = RandomManager.Next(candidateList.Count, _randomType);
             int element = candidateList.ElementAt(index);
 
             candidateList.Remove(element);
