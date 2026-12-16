@@ -25,6 +25,9 @@ namespace MaxInterventionK_Subsets
 
                 Console.WriteLine($"Taken default folder: {resultsDir}");
                 targetPath = resultsDir;
+
+                Console.WriteLine($"Taken default config: cleaning old files");
+                shouldCleanResults = true;
             }
             else
             {
