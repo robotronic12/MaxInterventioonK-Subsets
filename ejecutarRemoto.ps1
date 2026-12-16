@@ -12,7 +12,7 @@ Write-Output "=== INICIANDO: $(Get-Date) ==="
 
 # 2. Descargar cambios de Git
 Write-Output "Descargando cambios..."
-git pull
+git pull origin main --no-edit
 
 # 3. Compilar y ejecutar el proyecto C# (.NET Framework 4.7.2)
 Write-Output "Compilando proyecto..."
