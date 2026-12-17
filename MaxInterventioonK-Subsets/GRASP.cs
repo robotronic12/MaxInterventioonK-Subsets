@@ -36,9 +36,15 @@ namespace MaxInterventionK_Subsets
             _instance = instance;
 
             if (_alpha < 0)
-                _alpha = RandomManager.Value();    
-            
-            if(_graspType == GraspType.BiasedGRASP)
+                _alpha = RandomManager.Value();
+
+            if (_alpha <= 0)
+                _alpha = 0.001f;
+
+            if (_alpha >= 1)
+                _alpha = 0.999f;
+
+            if (_graspType == GraspType.BiasedGRASP)
                 _randomType = RandomType.Geometric;
 
             _bestSolution = new Solution(instance);
@@ -130,7 +136,6 @@ namespace MaxInterventionK_Subsets
         private Solution BestImprove(Solution bestSol)
         {
             // bool improved = false;
-            // RandomManager impRandom = new RandomManager();
 
             return bestSol;
         }
@@ -231,12 +236,35 @@ namespace MaxInterventionK_Subsets
 
         private int CalculateNextRandomElement(Solution s, HashSet<int> candidateList, PriorityList<int> priorityList)
         {
-            if(priorityList.Count == 0)
+            if (priorityList.Count == 0)
             {
                 throw new InvalidOperationException($"Error: No candidates available to select an element.");
             }
 
-            int index = RandomManager.Next(priorityList.Count, _randomType);
+            int n = priorityList.Count;
+
+            // Si solo hay 1 elemento, evitamos divisiones por cero o cálculos innecesarios
+            if (n == 1)
+            {
+                int singleElement = priorityList.RemoveElementAt(0).ElementId;
+                candidateList.Remove(singleElement);
+                s.AddElement(singleElement);
+                return singleElement;
+            }
+
+            // Generamos un número aleatorio entre 0.0 y 1.0
+            double r = RandomManager.ValueDouble();
+
+            // Aplicamos una función de transformación no lineal (ej. raíz o potencia)
+            // Cuando alpha -> 0, r se mapea de forma más uniforme.
+            // Cuando alpha -> 1, r se comprime fuertemente hacia 0.
+            double exponent = 1.0 / (1.0 - _alpha) - 1.0;
+            int index = (int)(Math.Pow(r, exponent + 1.0) * n);
+
+            // Asegurarnos de que el índice esté dentro de los límites válidos
+            if (index >= n) index = n - 1;
+            if (index < 0) index = 0;
+
             int element = priorityList.RemoveElementAt(index).ElementId;
 
             candidateList.Remove(element);
