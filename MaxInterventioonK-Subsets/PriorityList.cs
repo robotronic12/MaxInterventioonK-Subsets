@@ -8,13 +8,13 @@ namespace MaxInterventionK_Subsets
     {
         public T ElementId { get; private set; }
 
-        public int Priority { get; private set; }
+        public float Priority { get; private set; }
 
         public long InsertionOrder { get; private set; }
 
         public PriorityCandidate(
             T elementId,
-            int priority,
+            float priority,
             long insertionOrder)
         {
             ElementId = elementId;
@@ -54,7 +54,7 @@ namespace MaxInterventionK_Subsets
             get { return _items.Count; }
         }
 
-        public void Add(T elementId, int priority)
+        public void Add(T elementId, float priority)
         {
             PriorityCandidate<T> candidate =
                 new PriorityCandidate<T>(

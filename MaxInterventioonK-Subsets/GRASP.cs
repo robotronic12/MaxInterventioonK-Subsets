@@ -36,15 +36,9 @@ namespace MaxInterventionK_Subsets
             _instance = instance;
 
             if (_alpha < 0)
-                _alpha = RandomManager.Value();
-
-            if (_alpha <= 0)
-                _alpha = 0.001f;
-
-            if (_alpha >= 1)
-                _alpha = 0.999f;
-
-            if (_graspType == GraspType.BiasedGRASP)
+                _alpha = RandomManager.Value();    
+            
+            if(_graspType == GraspType.BiasedGRASP)
                 _randomType = RandomType.Geometric;
 
             _bestSolution = new Solution(instance);
@@ -136,6 +130,7 @@ namespace MaxInterventionK_Subsets
         private Solution BestImprove(Solution bestSol)
         {
             // bool improved = false;
+            // RandomManager impRandom = new RandomManager();
 
             return bestSol;
         }
@@ -191,32 +186,37 @@ namespace MaxInterventionK_Subsets
         private int CalculateNextElement(Solution s, HashSet<int> candidateList)
         {
             int element = -1;
+
             while (s.GetElementCount() < _instance.GetK() && candidateList.Count > 0)
             {
-                float threshold = CalculateThreshold(s, candidateList);
+                float threshold = CalculateThreshold(s, candidateList, out int gMin);
 
                 HashSet<int> restrictedCandidateList = new HashSet<int>();
                 PriorityList<int> priorityList = new PriorityList<int>();
-                int totalGreedyValue = 0;
+                float totalGreedyValue = 0f;
+
+                // Suponiendo que gValue puede ser <= 0, desplazamos para que el mínimo sea al menos 1
+                int offset = gMin <= 0 ? (1 - gMin) : 0;
+
+                // Exponente: 0 cuando _alpha == 1 (uniforme), ~4 cuando _alpha == 0 (muy sesgado a lo mejor)
+                double exponent = 4.0 * Math.Pow(1.0 - _alpha, 1.5);
 
                 foreach (int i in candidateList)
                 {
                     int gValue = GetGreedyValue(s, i);
                     if (gValue >= threshold)
                     {
-                        restrictedCandidateList.Add(i);
+                        float adjusted = Math.Max(1.0f, gValue + offset);
+                        float greedyValue = (_alpha >= 0.999f) ? 1.0f : (float)Math.Pow(adjusted, exponent);
 
-                        totalGreedyValue += gValue;
-                        priorityList.Add(i, gValue);
+                        restrictedCandidateList.Add(i);
+                        priorityList.Add(i, greedyValue);
+                        totalGreedyValue += greedyValue;
                     }
                 }
 
-                if(totalGreedyValue == 0)
+                if (totalGreedyValue == 0f)
                 {
-                    // No candidates have a greedy value greater than the threshold
-                    // We add a random element from the candidate list to the solution
-                    // Then, we continue the loop and return the element added to the solution
-
                     element = AddRandomElementToSolution(s, candidateList);
 
                     if (element == -1)
@@ -225,76 +225,65 @@ namespace MaxInterventionK_Subsets
                     continue;
                 }
 
-                // if (totalGreedyValue == 0)
-                //     break;
-
                 element = CalculateNextRandomElement(s, candidateList, priorityList);
             }
 
             return element;
         }
 
-        private int CalculateNextRandomElement(Solution s, HashSet<int> candidateList, PriorityList<int> priorityList)
+        private float CalculateThreshold(Solution s, HashSet<int> candidateList, out int gMin)
         {
-            if (priorityList.Count == 0)
-            {
-                throw new InvalidOperationException($"Error: No candidates available to select an element.");
-            }
-
-            int n = priorityList.Count;
-
-            // Si solo hay 1 elemento, evitamos divisiones por cero o cálculos innecesarios
-            if (n == 1)
-            {
-                int singleElement = priorityList.RemoveElementAt(0).ElementId;
-                candidateList.Remove(singleElement);
-                s.AddElement(singleElement);
-                return singleElement;
-            }
-
-            // Generamos un número aleatorio entre 0.0 y 1.0
-            double r = RandomManager.ValueDouble();
-
-            double exponent = 1.0 / (1.0 - _alpha) - 1.0;
-            int index = (int)(Math.Pow(r, exponent + 1.0) * n);
-
-            // Asegurarnos de que el índice esté dentro de los límites válidos
-            if (index >= n) index = n - 1;
-            if (index < 0) index = 0;
-
-            int element = priorityList.RemoveElementAt(index).ElementId;
-
-            candidateList.Remove(element);
-            s.AddElement(element);
-
-            return element;
-        }
-
-        private float CalculateThreshold(Solution s, HashSet<int> candidateList)
-        {
-            int gMin = int.MaxValue;
+            gMin = int.MaxValue;
             int gMax = int.MinValue;
+            long sumGreedy = 0;
+            int count = 0;
 
             foreach (int i in candidateList)
             {
                 int gValue = GetGreedyValue(s, i);
                 gMin = Math.Min(gMin, gValue);
                 gMax = Math.Max(gMax, gValue);
+                sumGreedy += gValue;
+                count++;
             }
 
-            if (gMin == int.MaxValue)
+            if (gMin == int.MaxValue || count == 0)
             {
                 string info = $"\tCurrent file: {_instance.GetFileName()}\n" +
                     $"\tCurrent solution: {s.GetElements().Count()} elements\n" +
                     $"\tCandidate list: {candidateList.Count} elements\n" +
                     $"\tAlgorithm: {_algorithmName}\n" +
                     $"\tImprovement Type: {_improvementType}";
-                
+
                 throw new InvalidOperationException($"{info}\n" +
                     $"\n\tError: No candidates available to calculate threshold.");
             }
 
-            return gMax - _alpha * (gMax - gMin);
+            float avgGreedy = (float)sumGreedy / count;
+
+            // Con _alpha = 0 no partimos exactamente de gMax, sino de un punto algo más abierto
+            // (mezcla entre gMax y la media) para que sigan pudiendo colarse peores candidatos.
+            // Con _alpha = 1 bajamos hasta gMin (máxima apertura).
+            float baseHigh = Math.Max(avgGreedy, gMax - 0.15f * (gMax - gMin));
+
+            return baseHigh - _alpha * (baseHigh - gMin);
+        }
+
+        private int CalculateNextRandomElement(Solution s, HashSet<int> candidateList, PriorityList<int> priorityList)
+        {
+            if (priorityList.Count == 0)
+
+            {
+                throw new InvalidOperationException($"Error: No candidates available to select an element.");
+            }
+
+            int index = RandomManager.Next(priorityList.Count, _randomType);
+            int element = priorityList.RemoveElementAt(index).ElementId;
+
+            candidateList.Remove(element);
+            s.AddElement(element);
+
+            return element;
         }
 
         private int GetGreedyValue(Solution solution, int elementId)
