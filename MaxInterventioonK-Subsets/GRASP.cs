@@ -44,11 +44,6 @@ namespace MaxInterventionK_Subsets
             _bestSolution = new Solution(instance);
         }
 
-        public GRASP(Instance instance, float alpha, int nIterations, int nImprovements) : 
-            this(instance, alpha, nIterations, nImprovements, GraspType.GRASP, ImprovementType.None)
-        {
-        }
-
         public GRASP(Instance instance, float alpha) : 
             this(instance, alpha, 100, 1, GraspType.GRASP, ImprovementType.None)
         {
