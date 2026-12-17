@@ -255,9 +255,6 @@ namespace MaxInterventionK_Subsets
             // Generamos un número aleatorio entre 0.0 y 1.0
             double r = RandomManager.ValueDouble();
 
-            // Aplicamos una función de transformación no lineal (ej. raíz o potencia)
-            // Cuando alpha -> 0, r se mapea de forma más uniforme.
-            // Cuando alpha -> 1, r se comprime fuertemente hacia 0.
             double exponent = 1.0 / (1.0 - _alpha) - 1.0;
             int index = (int)(Math.Pow(r, exponent + 1.0) * n);
 
