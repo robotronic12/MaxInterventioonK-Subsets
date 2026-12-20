@@ -43,7 +43,7 @@ namespace MaxInterventionK_Subsets
             _scoreBase = instance.GetFeatureCount() + 1;
             // La prioridad de PriorityList es float: la puntuación debe ser exacta (< 2^24)
             _useTieBreak = _scoreBase * _scoreBase < (1L << 24);
-            _useTieBreak = false;
+            _useTieBreak = true;
             _scoreBuffer = new long[n];
 
             _bestSolution = new Solution(instance);
