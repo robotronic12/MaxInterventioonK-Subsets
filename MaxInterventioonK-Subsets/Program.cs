@@ -10,6 +10,8 @@ namespace MaxInterventionK_Subsets
     {
         private static void Main(string[] args)
         {
+            Stopwatch totalTime = Stopwatch.StartNew();
+
             string targetPath;
             bool shouldCleanResults = false;
 
@@ -81,6 +83,9 @@ namespace MaxInterventionK_Subsets
             });
 
             Console.WriteLine("All instances have finished.");
+
+            totalTime.Stop();
+            Console.WriteLine($"Finish time: {totalTime.Elapsed}");
         }
 
         
@@ -90,8 +95,6 @@ namespace MaxInterventionK_Subsets
             Queue<string> crashReports = new Queue<string>();
             List<IAlgorithm> algorithms = new List<IAlgorithm>();
             Instance instance = new Instance(filePath);
-
-            Stopwatch totalTime = Stopwatch.StartNew();
 
             // Experiment 0
             algorithms.Add(new Greedy(instance)); 
@@ -158,8 +161,7 @@ namespace MaxInterventionK_Subsets
             Console.WriteLine($"Finished processing instance succesfully: {Path.GetFileName(filePath)}");
             SaveResults(filePath, crashReports, algorithms);
 
-            totalTime.Stop();
-            Console.WriteLine($"Finish time: {totalTime.Elapsed}");
+            
         }
 
         private static void CleanOldResults()
