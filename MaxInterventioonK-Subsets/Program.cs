@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
-using MaxInterventioonK_Subsets;
 
 namespace MaxInterventionK_Subsets
 {
