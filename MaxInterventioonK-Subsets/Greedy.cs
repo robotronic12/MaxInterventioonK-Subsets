@@ -27,10 +27,9 @@ namespace MaxInterventionK_Subsets
         {
             ExperimentResult result = new ExperimentResult(
                 _algorithmName,
-                "",
+                ImprovementType.None,
                 -1,
                 1,
-                0,
                 _bestSolution.GetMaxInterrsection(),
                 _bestSolution.GetElementCount(),
                 _elapsedMilliseconds);
