@@ -196,6 +196,23 @@ namespace MaxInterventionK_Subsets
         }
 
         /// <summary>
+        /// cuenta bits de (this & a & b) sin asignar memoria
+        /// </summary>
+        /// <param name="a"></param>
+        /// <param name="b"></param>
+        /// <returns></returns>
+        public int AndCount(BitSet a, BitSet b)
+        {
+            int count = 0;
+            for (int i = 0; i < _words.Length; i++)
+            {
+                ulong v = _words[i] & a._words[i] & b._words[i];
+                while (v != 0) { v &= v - 1; count++; }
+            }
+            return count;
+        }
+
+        /// <summary>
         /// Creates a list of IDs for the bits that are set to 1.
         /// </summary>
         /// <returns>A read-only list of IDs for the bits that are set to 1.</returns>

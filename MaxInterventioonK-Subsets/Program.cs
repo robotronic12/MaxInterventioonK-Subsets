@@ -91,21 +91,7 @@ namespace MaxInterventionK_Subsets
             List<IAlgorithm> algorithms = new List<IAlgorithm>();
             Instance instance = new Instance(filePath);
 
-            // TAREAS
-
-            /*
-             * Cambiar random a distribucion geometrica
-             * cambiar biased GRASP
-             * 
-             * Experimento 1 - Solo construcción:
-             *  - GRASP 0.25 vs GRASP 0.5 vs GRASP 0.75 vs random
-             * Experimento 2 - Solo construcción también:
-             *   - Biased GRASP 0.25 vs 0.5 vs 0.75 vs random
-             * Experimento 3 - Construcción + LS = Experimento 1 + LS FI vs Experimento 1 + LS BI
-             *   - GRASP 0.25 vs GRASP 0.5 vs GRASP 0.75 vs random
-             * Experimento 4 - Construcción + LS = Experimento 2 + LS FI vs Experimento 2 + LS BI
-             *  - Biased GRASP 0.25 vs 0.5 vs 0.75 vs random
-             */
+            Stopwatch totalTime = Stopwatch.StartNew();
 
             // Experiment 0
             algorithms.Add(new Greedy(instance)); 
@@ -125,26 +111,26 @@ namespace MaxInterventionK_Subsets
             algorithms.Add(new GRASP(instance, -1f, 10, GraspType.BiasedGRASP));
 
             // Experiment 3
-            algorithms.Add(new GRASP(instance, 0.25f, 10, 10, GraspType.GRASP, ImprovementType.FirstImprovement));
-            algorithms.Add(new GRASP(instance, 0.5f, 10, 10, GraspType.GRASP, ImprovementType.FirstImprovement));
-            algorithms.Add(new GRASP(instance, 0.75f, 10, 10, GraspType.GRASP, ImprovementType.FirstImprovement));
-            algorithms.Add(new GRASP(instance, -1f, 10, 10, GraspType.GRASP, ImprovementType.FirstImprovement));
+            algorithms.Add(new GRASP(instance, 0.25f, 10, GraspType.GRASP, ImprovementType.FirstImprovement));
+            algorithms.Add(new GRASP(instance, 0.5f, 10, GraspType.GRASP, ImprovementType.FirstImprovement));
+            algorithms.Add(new GRASP(instance, 0.75f, 10, GraspType.GRASP, ImprovementType.FirstImprovement));
+            algorithms.Add(new GRASP(instance, -1f, 10, GraspType.GRASP, ImprovementType.FirstImprovement));
 
-            algorithms.Add(new GRASP(instance, 0.25f, 10, 10, GraspType.GRASP, ImprovementType.BestImprovement));
-            algorithms.Add(new GRASP(instance, 0.5f, 10, 10, GraspType.GRASP, ImprovementType.BestImprovement));
-            algorithms.Add(new GRASP(instance, 0.75f, 10, 10, GraspType.GRASP, ImprovementType.BestImprovement));
-            algorithms.Add(new GRASP(instance, -1f, 10, 10, GraspType.GRASP, ImprovementType.BestImprovement));
+            algorithms.Add(new GRASP(instance, 0.25f, 10, GraspType.GRASP, ImprovementType.BestImprovement));
+            algorithms.Add(new GRASP(instance, 0.5f, 10, GraspType.GRASP, ImprovementType.BestImprovement));
+            algorithms.Add(new GRASP(instance, 0.75f, 10, GraspType.GRASP, ImprovementType.BestImprovement));
+            algorithms.Add(new GRASP(instance, -1f, 10, GraspType.GRASP, ImprovementType.BestImprovement));
 
             // Experiment 4
-            algorithms.Add(new GRASP(instance, 0.25f, 10, 10, GraspType.BiasedGRASP, ImprovementType.FirstImprovement));
-            algorithms.Add(new GRASP(instance, 0.5f, 10, 10, GraspType.BiasedGRASP, ImprovementType.FirstImprovement));
-            algorithms.Add(new GRASP(instance, 0.75f, 10, 10, GraspType.BiasedGRASP, ImprovementType.FirstImprovement));
-            algorithms.Add(new GRASP(instance, -1f, 10, 10, GraspType.BiasedGRASP, ImprovementType.FirstImprovement));
+            algorithms.Add(new GRASP(instance, 0.25f, 10, GraspType.BiasedGRASP, ImprovementType.FirstImprovement));
+            algorithms.Add(new GRASP(instance, 0.5f, 10, GraspType.BiasedGRASP, ImprovementType.FirstImprovement));
+            algorithms.Add(new GRASP(instance, 0.75f, 10, GraspType.BiasedGRASP, ImprovementType.FirstImprovement));
+            algorithms.Add(new GRASP(instance, -1f, 10, GraspType.BiasedGRASP, ImprovementType.FirstImprovement));
 
-            algorithms.Add(new GRASP(instance, 0.25f, 10, 10, GraspType.BiasedGRASP, ImprovementType.BestImprovement));
-            algorithms.Add(new GRASP(instance, 0.5f, 10, 10, GraspType.BiasedGRASP, ImprovementType.BestImprovement));
-            algorithms.Add(new GRASP(instance, 0.75f, 10, 10, GraspType.BiasedGRASP, ImprovementType.BestImprovement));
-            algorithms.Add(new GRASP(instance, -1f, 10, 10, GraspType.BiasedGRASP, ImprovementType.BestImprovement));
+            algorithms.Add(new GRASP(instance, 0.25f, 10, GraspType.BiasedGRASP, ImprovementType.BestImprovement));
+            algorithms.Add(new GRASP(instance, 0.5f, 10, GraspType.BiasedGRASP, ImprovementType.BestImprovement));
+            algorithms.Add(new GRASP(instance, 0.75f, 10, GraspType.BiasedGRASP, ImprovementType.BestImprovement));
+            algorithms.Add(new GRASP(instance, -1f, 10, GraspType.BiasedGRASP, ImprovementType.BestImprovement));
 
             foreach (IAlgorithm algorithm in algorithms)
             {
@@ -171,6 +157,9 @@ namespace MaxInterventionK_Subsets
 
             Console.WriteLine($"Finished processing instance succesfully: {Path.GetFileName(filePath)}");
             SaveResults(filePath, crashReports, algorithms);
+
+            totalTime.Stop();
+            Console.WriteLine($"Finish time: {totalTime.Elapsed}");
         }
 
         private static void CleanOldResults()

@@ -1,5 +1,6 @@
 ﻿AlgorithmName;ImprovementType;Alpha;Iterations;Improvements;MaxIntersection;SolutionElements;TimeMs
 Greedy;;-1;1;0;28;11;0
+<<<<<<< HEAD
 Random;;-1;1000;0;21;11;49
 GRASP;None;0.25;10;-1;26;11;0
 GRASP;None;0.5;10;-1;19;11;2
@@ -25,3 +26,30 @@ BiasedGRASP;BestImprovement;0.25;10;10;28;11;8
 BiasedGRASP;BestImprovement;0.5;10;10;29;11;9
 BiasedGRASP;BestImprovement;0.75;10;10;27;11;9
 BiasedGRASP;BestImprovement;0.3398662;10;10;29;11;8
+=======
+Random;;-1;1000;0;19;11;56
+GRASP;None;0.25;10;-1;27;11;7
+GRASP;None;0.5;10;-1;19;11;0
+GRASP;None;0.75;10;-1;17;11;0
+GRASP;None;0.5760823;10;-1;17;11;0
+BiasedGRASP;None;0.25;10;-1;29;11;1
+BiasedGRASP;None;0.5;10;-1;29;11;1
+BiasedGRASP;None;0.75;10;-1;26;11;2
+BiasedGRASP;None;0.636464;10;-1;29;11;66
+GRASP;FirstImprovement;0.25;10;10;29;11;1
+GRASP;FirstImprovement;0.5;10;10;29;11;2
+GRASP;FirstImprovement;0.75;10;10;29;11;44
+GRASP;FirstImprovement;0.6505887;10;10;29;11;32
+GRASP;BestImprovement;0.25;10;10;29;11;1
+GRASP;BestImprovement;0.5;10;10;29;11;1
+GRASP;BestImprovement;0.75;10;10;29;11;2
+GRASP;BestImprovement;0.5734687;10;10;28;11;3
+BiasedGRASP;FirstImprovement;0.25;10;10;29;11;2
+BiasedGRASP;FirstImprovement;0.5;10;10;29;11;2
+BiasedGRASP;FirstImprovement;0.75;10;10;29;11;2
+BiasedGRASP;FirstImprovement;0.2766526;10;10;29;11;49
+BiasedGRASP;BestImprovement;0.25;10;10;29;11;1
+BiasedGRASP;BestImprovement;0.5;10;10;29;11;2
+BiasedGRASP;BestImprovement;0.75;10;10;29;11;136
+BiasedGRASP;BestImprovement;0.2923074;10;10;29;11;1
+>>>>>>> 18b0c1b1ae6435833f44b70bcd828f1212ac39e2

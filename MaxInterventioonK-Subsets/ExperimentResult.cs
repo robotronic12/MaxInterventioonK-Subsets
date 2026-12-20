@@ -11,7 +11,7 @@ namespace MaxInterventionK_Subsets
     internal class ExperimentResult
     {
         public string AlgorithmName { get; set; }
-        public string ImprovementType { get; set; }
+        public string _ImprovementType { get; set; }
         public float Alpha { get; set; }
         public int Iterations { get; set; }
         public int Improvements { get; set; }
@@ -21,19 +21,18 @@ namespace MaxInterventionK_Subsets
 
         public ExperimentResult(
             string algorithmName,
-            string improvementType,
+            ImprovementType improvementType,
             float alpha,
             int iterations,
-            int improvements,
             int maxIntersection,
             int solutionElements,
             double timeMs)
         {
             AlgorithmName = algorithmName;
-            ImprovementType = improvementType;
+            _ImprovementType = improvementType.ToString();
             Alpha = alpha;
             Iterations = iterations;
-            Improvements = improvements;
+            Improvements = improvementType == ImprovementType.None ? 0 : 1;
             MaxIntersection = maxIntersection;
             SolutionElements = solutionElements;
             TimeMs = timeMs;
@@ -80,7 +79,7 @@ namespace MaxInterventionK_Subsets
 
             streamWriter.WriteLine(
                 $"{AlgorithmName};" +
-                $"{ImprovementType};" +
+                $"{_ImprovementType};" +
                 $"{Alpha.ToString(CultureInfo.InvariantCulture)};" +
                 $"{Iterations};" +
                 $"{Improvements};" +
