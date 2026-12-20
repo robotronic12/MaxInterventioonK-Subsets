@@ -52,20 +52,7 @@ namespace MaxInterventionK_Subsets
             if (!_elements.Remove(elementId))
                 return false;
 
-            for(int i = 0; i < _elements.Count; i++)
-            {
-                if (_elements.Count == 0)
-                {
-                    // We clear the previous common features and add the features of the first element in the solution.
-                    _commonFeatures = _instance.GetFeaturesBitSetByElement(i).Clone();
-                }
-                else
-                {
-                    // We intersect the features of the remaining elements in the solution to update the common features.
-                    _commonFeatures.AndWith(_instance.GetFeaturesBitSetByElement(i));
-                }
-            }
-            
+            RecomputeCommonFeatures();
             return true;
         }
 
@@ -131,11 +118,7 @@ namespace MaxInterventionK_Subsets
         /// <returns>The maximum intersection value with the specified element.</returns>
         public int GetMaxInterrsectionWithElement(int e)
         {
-            BitSet actualFeatures = _commonFeatures.Clone();
-            BitSet elementFeatures = _instance.GetFeaturesBitSetByElement(e);
-
-            actualFeatures.AndWith(elementFeatures);
-            return actualFeatures.Count();
+            return _commonFeatures.AndCount(_instance.GetFeaturesBitSetByElement(e));
         }
 
         /// <summary>
@@ -153,6 +136,26 @@ namespace MaxInterventionK_Subsets
                 _commonFeatures.Clone();
 
             return copy;
+        }
+
+        private void RecomputeCommonFeatures()
+        {
+            bool first = true;
+            foreach (int e in _elements)
+            {
+                if (first)
+                {
+                    _commonFeatures = _instance.GetFeaturesBitSetByElement(e).Clone();
+                    first = false;
+                }
+                else
+                {
+                    _commonFeatures.AndWith(_instance.GetFeaturesBitSetByElement(e));
+                }
+            }
+
+            if (first) // solución vacía
+                _commonFeatures = new BitSet(_instance.GetFeatureCount());
         }
     }
 }

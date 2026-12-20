@@ -1,18 +1,19 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
 
-namespace MaxInterventioonK_Subsets
+namespace MaxInterventionK_Subsets
 {
     public static class RandomManager
     {
-        private static readonly ReaderWriterLockSlim _lock = new ReaderWriterLockSlim();
+        private static readonly object _sync = new object();
         private static Random _random;
         private static int _seed;
-        private static RandomType _randomType;
+
+        /// <summary>
+        /// Parámetro p que usa RandomType.Geometric cuando no se indica uno explícito.
+        /// Mayor p = más sesgo hacia los primeros índices.
+        /// </summary>
+        public static double DefaultGeometricP { get; set; } = 0.3;
 
         static RandomManager()
         {
@@ -22,30 +23,22 @@ namespace MaxInterventioonK_Subsets
 
         public static void SetSeed(int seed)
         {
-            _lock.EnterWriteLock();
-            try
+            lock (_sync)
             {
-                _random = new Random(seed);
                 _seed = seed;
-            }
-            finally
-            {
-                _lock.ExitWriteLock();
+                _random = new Random(seed);
             }
         }
 
         public static int GetSeed()
         {
-            _lock.EnterReadLock();
-            try
+            lock (_sync)
             {
                 return _seed;
             }
-            finally
-            {
-                _lock.ExitReadLock();
-            }
         }
+
+        // ---------- Enteros ----------
 
         public static int Next(int max)
         {
@@ -54,13 +47,12 @@ namespace MaxInterventioonK_Subsets
 
         public static int Next(int max, RandomType randomType)
         {
-            _lock.EnterReadLock();
-            try
+            lock (_sync)
             {
                 switch (randomType)
                 {
                     case RandomType.Geometric:
-                        return Math.Min(_random.Next(max), _random.Next(max));
+                        return GeometricUnsafe(max, DefaultGeometricP);
 
                     case RandomType.Default:
                         return _random.Next(max);
@@ -68,10 +60,6 @@ namespace MaxInterventioonK_Subsets
                     default:
                         throw new NotImplementedException();
                 }
-            }
-            finally
-            {
-                _lock.ExitReadLock();
             }
         }
 
@@ -82,13 +70,12 @@ namespace MaxInterventioonK_Subsets
 
         public static int Next(int min, int max, RandomType randomType)
         {
-            _lock.EnterReadLock();
-            try
+            lock (_sync)
             {
                 switch (randomType)
                 {
                     case RandomType.Geometric:
-                        return Math.Min(_random.Next(min, max), _random.Next(min, max));
+                        return min + GeometricUnsafe(max - min, DefaultGeometricP);
 
                     case RandomType.Default:
                         return _random.Next(min, max);
@@ -97,11 +84,21 @@ namespace MaxInterventioonK_Subsets
                         throw new NotImplementedException();
                 }
             }
-            finally
+        }
+
+        /// <summary>
+        /// NUEVA. Devuelve un índice en [0, max) con distribución geométrica truncada.
+        /// P(i) es proporcional a (1-p)^i. p cercano a 1 => casi siempre 0; p cercano a 0 => casi uniforme.
+        /// </summary>
+        public static int NextGeometric(int max, double p)
+        {
+            lock (_sync)
             {
-                _lock.ExitReadLock();
+                return GeometricUnsafe(max, p);
             }
         }
+
+        // ---------- Reales ----------
 
         public static float Value()
         {
@@ -110,25 +107,7 @@ namespace MaxInterventioonK_Subsets
 
         public static float Value(RandomType randomType)
         {
-            _lock.EnterReadLock();
-            try
-            {
-                switch (randomType)
-                {
-                    case RandomType.Geometric:
-                        return Math.Min((float)_random.NextDouble(), (float)_random.NextDouble());
-
-                    case RandomType.Default:
-                        return (float)_random.NextDouble();
-
-                    default:
-                        throw new NotImplementedException();
-                }
-            }
-            finally
-            {
-                _lock.ExitReadLock();
-            }
+            return (float)ValueDouble(randomType);
         }
 
         public static double ValueDouble()
@@ -138,8 +117,7 @@ namespace MaxInterventioonK_Subsets
 
         public static double ValueDouble(RandomType randomType)
         {
-            _lock.EnterReadLock();
-            try
+            lock (_sync)
             {
                 switch (randomType)
                 {
@@ -153,23 +131,58 @@ namespace MaxInterventioonK_Subsets
                         throw new NotImplementedException();
                 }
             }
-            finally
-            {
-                _lock.ExitReadLock();
-            }
         }
+
+        // ---------- Otros ----------
 
         public static bool Bool()
         {
-            _lock.EnterReadLock();
-            try
+            lock (_sync)
             {
                 return _random.Next(0, 2) == 1;
             }
-            finally
+        }
+
+        /// <summary>
+        /// NUEVA. Mezcla una lista in-place (Fisher-Yates) con el generador compartido.
+        /// </summary>
+        public static void Shuffle<T>(IList<T> list)
+        {
+            lock (_sync)
             {
-                _lock.ExitReadLock();
+                for (int i = list.Count - 1; i > 0; i--)
+                {
+                    int j = _random.Next(i + 1);
+                    T tmp = list[i];
+                    list[i] = list[j];
+                    list[j] = tmp;
+                }
             }
+        }
+
+        // ---------- Internos (siempre llamados dentro del lock) ----------
+
+        // Geométrica truncada por transformada inversa: sin acumular masa en el último índice.
+        private static int GeometricUnsafe(int max, double p)
+        {
+            if (max <= 0)
+                throw new ArgumentOutOfRangeException(nameof(max), "max debe ser > 0");
+
+            if (max == 1)
+                return 0;
+
+            if (p <= 0.0)
+                return _random.Next(max);          // sin sesgo
+
+            if (p >= 1.0)
+                return 0;                          // siempre el mejor
+
+            double q = 1.0 - p;
+            double u = _random.NextDouble();       // [0,1)
+            double tail = 1.0 - Math.Pow(q, max);  // masa acumulada hasta max-1
+
+            int r = (int)Math.Floor(Math.Log(1.0 - u * tail) / Math.Log(q));
+            return Math.Max(0, Math.Min(r, max - 1));
         }
     }
 

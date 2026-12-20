@@ -129,25 +129,12 @@ namespace MaxInterventionK_Subsets
         /// </summary>
         public void Invert()
         {
-            int lastWordIndex = _bitsCount / BITS_PER_WORD;
-            int lastBitIndex = _bitsCount % BITS_PER_WORD;
-
-            // Invert all complete words
-            for (int i = 0; i < lastWordIndex; i++)
-            {
+            for (int i = 0; i < _words.Length; i++)
                 _words[i] = ~_words[i];
-            }
 
-            // Invert the last word and clear unused bits
-            if (lastBitIndex == 0)
-            {
-                _words[lastWordIndex] = ~_words[lastWordIndex];
-            }
-            else
-            {
-                ulong mask = (1UL << lastBitIndex) - 1;
-                _words[lastWordIndex] ^= mask;
-            }
+            int lastBits = _bitsCount % BITS_PER_WORD;
+            if (lastBits != 0)
+                _words[_words.Length - 1] &= (1UL << lastBits) - 1;
         }
 
         /// <summary>
@@ -176,18 +163,35 @@ namespace MaxInterventionK_Subsets
         public int Count()
         {
             int count = 0;
-
-            foreach (ulong word in _words)
+            for (int i = 0; i < _words.Length; i++)
             {
-                ulong value = word;
-
+                ulong value = _words[i];
                 while (value != 0)
                 {
                     value &= value - 1;
                     count++;
                 }
             }
+            return count;
+        }
 
+        /// <summary>
+        /// Counts the Interescting 1's between this bitset and the other bitset
+        /// </summary>
+        /// <param name="other">The other bitset to count from</param>
+        /// <returns>the count of intersecting 1's</returns>
+        public int AndCount(BitSet other)
+        {
+            int count = 0;
+            for (int i = 0; i < _words.Length; i++)
+            {
+                ulong value = _words[i] & other._words[i];
+                while (value != 0)
+                {
+                    value &= value - 1;
+                    count++;
+                }
+            }
             return count;
         }
 

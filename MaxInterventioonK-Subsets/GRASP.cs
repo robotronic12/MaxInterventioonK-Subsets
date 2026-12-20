@@ -6,7 +6,6 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 using System.Xml.Linq;
-using MaxInterventioonK_Subsets;
 
 namespace MaxInterventionK_Subsets
 {
@@ -89,17 +88,45 @@ namespace MaxInterventionK_Subsets
         private Solution Construct()
         {
             Solution s = new Solution(_instance);
-
-            HashSet<int> candidateList = new HashSet<int>();
-            for (int i = 0; i < _instance.GetElementCount(); i++)
-            {
-                candidateList.Add(i);
-            }
-
+            var candidateList = new HashSet<int>(Enumerable.Range(0, _instance.GetElementCount()));
             AddRandomElementToSolution(s, candidateList);
-            CalculateNextElement(s, candidateList);
-
+            CompleteSolution(s, candidateList);
             return s;
+        }
+
+        private void CompleteSolution(Solution s, HashSet<int> candidateList)
+        {
+            while (s.GetElementCount() < _instance.GetK() && candidateList.Count > 0)
+            {
+                var scored = new List<(int id, int g)>(candidateList.Count);
+                int gMin = int.MaxValue, gMax = int.MinValue;
+                foreach (int i in candidateList)
+                {
+                    int g = GetGreedyValue(s, i);
+                    scored.Add((i, g));
+                    if (g < gMin) gMin = g;
+                    if (g > gMax) gMax = g;
+                }
+
+                float threshold = gMax - _alpha * (gMax - gMin);   // umbral clásico
+                var rcl = scored.Where(x => x.g >= threshold).ToList();
+
+                int idx;
+                if (_graspType == GraspType.BiasedGRASP)
+                {
+                    rcl.Sort((a, b) => b.g.CompareTo(a.g));
+                    double p = Clamp(1.0 - _alpha, 0.05, 0.95);
+                    idx = RandomManager.NextGeometric(rcl.Count, p);
+                }
+                else
+                {
+                    idx = RandomManager.Next(rcl.Count, RandomType.Default);
+                }
+
+                int chosen = rcl[idx].id;
+                candidateList.Remove(chosen);
+                s.AddElement(chosen);
+            }
         }
 
         private Solution Improve(Solution solution)
@@ -126,164 +153,65 @@ namespace MaxInterventionK_Subsets
             return bestSol;
         }
 
-        // NO ESTÁ TERMINADO, HAY  Q HACERLO !!!!!!
-        private Solution BestImprove(Solution bestSol)
-        {
-            // bool improved = false;
-            // RandomManager impRandom = new RandomManager();
+        private Solution FirstImprove(Solution s) => LocalSearch(s, true);
+        private Solution BestImprove(Solution s) => LocalSearch(s, false);
 
-            return bestSol;
-        }
-
-        private Solution FirstImprove(Solution bestSol)
+        private Solution LocalSearch(Solution current, bool firstImprovement)
         {
-            bool improved = false;
+            int n = _instance.GetElementCount();
+            bool improved;
 
             do
             {
                 improved = false;
+                int bestValue = current.GetMaxInterrsection();
+                int bestRem = -1, bestAdd = -1;
 
-                Solution improvedSol = bestSol.Clone();
-                List<int> candidateElements = new List<int>();
-                for (int i = 0; i < _instance.GetElementCount(); i++)
+                List<int> inSol = current.GetElements().ToList();
+                List<int> outSol = Enumerable.Range(0, n).Where(i => !current.ContainsElement(i)).ToList();
+                RandomManager.Shuffle(inSol);
+                RandomManager.Shuffle(outSol);
+
+                bool stop = false;
+                foreach (int rem in inSol)
                 {
-                    if (!improvedSol.ContainsElement(i))
-                        candidateElements.Add(i);
-                }
+                    BitSet without = IntersectionExcept(inSol, rem);
 
-                // Remove a random element
-                int elementToRemove = bestSol.GetElements().ElementAt(RandomManager.Next(bestSol.GetElementCount(), _randomType));
-
-                // We remove the element from the solution and add it to the explored elements
-                // If the element cannot be removed, we throw an exception
-                if (!improvedSol.RemoveElement(elementToRemove))
-                    throw new InvalidOperationException($"Error: Could not remove element {elementToRemove} from solution.");
-
-                while (candidateElements.Count > 0)
-                {
-                    // We add a random element from the candidate list to the solution
-                    int nextElement = candidateElements.ElementAt(RandomManager.Next(candidateElements.Count, _randomType));
-                    candidateElements.Remove(nextElement);
-
-                    if (improvedSol.AddElement(nextElement))
+                    foreach (int add in outSol)
                     {
+                        int value = without.AndCount(_instance.GetFeaturesBitSetByElement(add));
 
-                        // If the new solution is better than the current best solution, we update the best solution and set improved to true
-                        if (improvedSol.GetMaxInterrsection() > bestSol.GetMaxInterrsection())
+                        if (value > bestValue)
                         {
-                            bestSol = improvedSol.Clone();
-                            improved = true;
-                            break;
+                            bestValue = value; bestRem = rem; bestAdd = add;
+                            if (firstImprovement) { stop = true; break; }
                         }
                     }
+                    if (stop) break;
                 }
 
+                if (bestRem >= 0)
+                {
+                    current = current.Clone();
+                    current.RemoveElement(bestRem);
+                    current.AddElement(bestAdd);
+                    improved = true;
+                }
             } while (improved);
 
-            return bestSol;
+            return current;
         }
 
-        private int CalculateNextElement(Solution s, HashSet<int> candidateList)
+        private BitSet IntersectionExcept(List<int> elements, int excluded)
         {
-            int element = -1;
-
-            while (s.GetElementCount() < _instance.GetK() && candidateList.Count > 0)
+            BitSet result = null;
+            foreach (int e in elements)
             {
-                float threshold = CalculateThreshold(s, candidateList, out int gMin);
-
-                HashSet<int> restrictedCandidateList = new HashSet<int>();
-                PriorityList<int> priorityList = new PriorityList<int>();
-                float totalGreedyValue = 0f;
-
-                // Suponiendo que gValue puede ser <= 0, desplazamos para que el mínimo sea al menos 1
-                int offset = gMin <= 0 ? (1 - gMin) : 0;
-
-                // Exponente: 0 cuando _alpha == 1 (uniforme), ~4 cuando _alpha == 0 (muy sesgado a lo mejor)
-                double exponent = 4.0 * Math.Pow(1.0 - _alpha, 1.5);
-
-                foreach (int i in candidateList)
-                {
-                    int gValue = GetGreedyValue(s, i);
-                    if (gValue >= threshold)
-                    {
-                        float adjusted = Math.Max(1.0f, gValue + offset);
-                        float greedyValue = (_alpha >= 0.999f) ? 1.0f : (float)Math.Pow(adjusted, exponent);
-
-                        restrictedCandidateList.Add(i);
-                        priorityList.Add(i, greedyValue);
-                        totalGreedyValue += greedyValue;
-                    }
-                }
-
-                if (totalGreedyValue == 0f)
-                {
-                    element = AddRandomElementToSolution(s, candidateList);
-
-                    if (element == -1)
-                        break;
-
-                    continue;
-                }
-
-                element = CalculateNextRandomElement(s, candidateList, priorityList);
+                if (e == excluded) continue;
+                if (result == null) result = _instance.GetFeaturesBitSetByElement(e).Clone();
+                else result.AndWith(_instance.GetFeaturesBitSetByElement(e));
             }
-
-            return element;
-        }
-
-        private float CalculateThreshold(Solution s, HashSet<int> candidateList, out int gMin)
-        {
-            gMin = int.MaxValue;
-            int gMax = int.MinValue;
-            long sumGreedy = 0;
-            int count = 0;
-
-            foreach (int i in candidateList)
-            {
-                int gValue = GetGreedyValue(s, i);
-                gMin = Math.Min(gMin, gValue);
-                gMax = Math.Max(gMax, gValue);
-                sumGreedy += gValue;
-                count++;
-            }
-
-            if (gMin == int.MaxValue || count == 0)
-            {
-                string info = $"\tCurrent file: {_instance.GetFileName()}\n" +
-                    $"\tCurrent solution: {s.GetElements().Count()} elements\n" +
-                    $"\tCandidate list: {candidateList.Count} elements\n" +
-                    $"\tAlgorithm: {_algorithmName}\n" +
-                    $"\tImprovement Type: {_improvementType}";
-
-                throw new InvalidOperationException($"{info}\n" +
-                    $"\n\tError: No candidates available to calculate threshold.");
-            }
-
-            float avgGreedy = (float)sumGreedy / count;
-
-            // Con _alpha = 0 no partimos exactamente de gMax, sino de un punto algo más abierto
-            // (mezcla entre gMax y la media) para que sigan pudiendo colarse peores candidatos.
-            // Con _alpha = 1 bajamos hasta gMin (máxima apertura).
-            float baseHigh = Math.Max(avgGreedy, gMax - 0.15f * (gMax - gMin));
-
-            return baseHigh - _alpha * (baseHigh - gMin);
-        }
-
-        private int CalculateNextRandomElement(Solution s, HashSet<int> candidateList, PriorityList<int> priorityList)
-        {
-            if (priorityList.Count == 0)
-
-            {
-                throw new InvalidOperationException($"Error: No candidates available to select an element.");
-            }
-
-            int index = RandomManager.Next(priorityList.Count, _randomType);
-            int element = priorityList.RemoveElementAt(index).ElementId;
-
-            candidateList.Remove(element);
-            s.AddElement(element);
-
-            return element;
+            return result ?? new BitSet(_instance.GetFeatureCount());
         }
 
         private int GetGreedyValue(Solution solution, int elementId)
@@ -303,6 +231,11 @@ namespace MaxInterventionK_Subsets
             s.AddElement(element);
 
             return element;
+        }
+
+        private static double Clamp(double value, double min, double max)
+        {
+            return Math.Min(max, Math.Max(min, value));
         }
     }
 
