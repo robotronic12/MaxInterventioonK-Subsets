@@ -1,11 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
-using System.Runtime.InteropServices;
-using System.Text;
-using System.Threading.Tasks;
-using System.Xml.Linq;
 
 namespace MaxInterventionK_Subsets
 {
@@ -13,19 +8,22 @@ namespace MaxInterventionK_Subsets
     {
         private float _alpha;
         private int _nIterations;
-        private int _nImprovements;
         private GraspType _graspType;
         private ImprovementType _improvementType;
-        private RandomType _randomType = RandomType.Default;
 
-        public GRASP(Instance instance, float alpha, int nIterations, int nImprovements, GraspType GraspType, ImprovementType improvementType) 
+        // Función greedy: g(e) = |intersección actual ∩ F(e)|, desempatada por |F(e)|.
+        private readonly int[] _featureCountByElement;
+        private readonly long _scoreBase;
+        private readonly bool _useTieBreak;   // pon false para medir el efecto del desempate
+        private readonly long[] _scoreBuffer;
+
+        public GRASP(Instance instance, float alpha, int nIterations, GraspType GraspType, ImprovementType improvementType)
         {
             if (alpha > 1)
-                throw new ArgumentOutOfRangeException(nameof(_alpha), "Alpha must be lower than 1");
+                throw new ArgumentOutOfRangeException(nameof(alpha), "Alpha must be at most 1");
 
             _alpha = alpha;
             _nIterations = nIterations;
-            _nImprovements = nImprovements;
             _graspType = GraspType;
             _improvementType = improvementType;
 
@@ -34,22 +32,30 @@ namespace MaxInterventionK_Subsets
 
             _instance = instance;
 
-            if (_alpha < 0)
-                _alpha = RandomManager.Value();    
-            
-            if(_graspType == GraspType.BiasedGRASP)
-                _randomType = RandomType.Geometric;
+            if (_alpha < 0)                   // alpha < 0 => alpha aleatorio
+                _alpha = RandomManager.Value();
+
+            int n = instance.GetElementCount();
+            _featureCountByElement = new int[n];
+            for (int e = 0; e < n; e++)
+                _featureCountByElement[e] = instance.GetFeaturesBitSetByElement(e).Count();
+
+            _scoreBase = instance.GetFeatureCount() + 1;
+            // La prioridad de PriorityList es float: la puntuación debe ser exacta (< 2^24)
+            _useTieBreak = _scoreBase * _scoreBase < (1L << 24);
+            _useTieBreak = false;
+            _scoreBuffer = new long[n];
 
             _bestSolution = new Solution(instance);
         }
 
-        public GRASP(Instance instance, float alpha) : 
-            this(instance, alpha, 100, 1, GraspType.GRASP, ImprovementType.None)
+        public GRASP(Instance instance, float alpha) :
+            this(instance, alpha, 100, GraspType.GRASP, ImprovementType.None)
         {
         }
 
         public GRASP(Instance instance, float alpha, int nIterations, GraspType GraspType) :
-            this(instance, alpha, nIterations, -1, GraspType, ImprovementType.None)
+            this(instance, alpha, nIterations, GraspType, ImprovementType.None)
         {
         }
 
@@ -59,10 +65,12 @@ namespace MaxInterventionK_Subsets
             {
                 Solution currentSolution = Construct();
 
-                if(_improvementType != ImprovementType.None)
+                if (_improvementType != ImprovementType.None)
                     currentSolution = Improve(currentSolution);
 
-                if (currentSolution.GetMaxInterrsection() > _bestSolution.GetMaxInterrsection())
+                // El primer caso evita quedarse con la solución vacía si todas valen 0
+                if (_bestSolution.GetElementCount() == 0 ||
+                    currentSolution.GetMaxInterrsection() > _bestSolution.GetMaxInterrsection())
                 {
                     _bestSolution = currentSolution;
                 }
@@ -73,164 +81,160 @@ namespace MaxInterventionK_Subsets
         public override void SaveExperimentResults(string path)
         {
             ExperimentResult result = new ExperimentResult(
-                _algorithmName, 
-                _improvementType.ToString(), 
-                _alpha, 
-                _nIterations, 
-                _nImprovements, 
-                _bestSolution.GetMaxInterrsection(), 
-                _bestSolution.GetElementCount(), 
+                _algorithmName,
+                _improvementType,
+                _alpha,
+                _nIterations,
+                _bestSolution.GetMaxInterrsection(),
+                _bestSolution.GetElementCount(),
                 _elapsedMilliseconds);
 
             result.SaveResultCSV(path);
         }
 
+        // ---------------- Construcción ----------------
+
         private Solution Construct()
         {
             Solution s = new Solution(_instance);
-            var candidateList = new HashSet<int>(Enumerable.Range(0, _instance.GetElementCount()));
-            AddRandomElementToSolution(s, candidateList);
-            CompleteSolution(s, candidateList);
+            List<int> candidates = new List<int>(Enumerable.Range(0, _instance.GetElementCount()));
+
+            // Todos los elementos, incluido el primero, salen de la RCL
+            while (s.GetElementCount() < _instance.GetK() && candidates.Count > 0)
+            {
+                int pos = SelectCandidatePosition(s, candidates);
+                int chosen = candidates[pos];
+
+                int last = candidates.Count - 1;      // borrado O(1) por intercambio
+                candidates[pos] = candidates[last];
+                candidates.RemoveAt(last);
+
+                s.AddElement(chosen);
+            }
+
             return s;
         }
 
-        private void CompleteSolution(Solution s, HashSet<int> candidateList)
+        private long GetScore(Solution s, int element)
         {
-            while (s.GetElementCount() < _instance.GetK() && candidateList.Count > 0)
+            int f = _featureCountByElement[element];
+
+            // Solución vacía: la intersección "actual" son todas las características,
+            // así que g(e) = |F(e)|.
+            int g = s.GetElementCount() == 0 ? f : s.GetMaxInterrsectionWithElement(element);
+
+            return _useTieBreak ? g * _scoreBase + f : g;
+        }
+
+        // Devuelve la posición (dentro de candidates) del elemento elegido.
+        private int SelectCandidatePosition(Solution s, List<int> candidates)
+        {
+            int count = candidates.Count;
+            long min = long.MaxValue, max = long.MinValue;
+
+            for (int i = 0; i < count; i++)
             {
-                var scored = new List<(int id, int g)>(candidateList.Count);
-                int gMin = int.MaxValue, gMax = int.MinValue;
-                foreach (int i in candidateList)
-                {
-                    int g = GetGreedyValue(s, i);
-                    scored.Add((i, g));
-                    if (g < gMin) gMin = g;
-                    if (g > gMax) gMax = g;
-                }
+                long score = GetScore(s, candidates[i]);
+                _scoreBuffer[i] = score;
+                if (score < min) min = score;
+                if (score > max) max = score;
+            }
 
-                float threshold = gMax - _alpha * (gMax - gMin);   // umbral clásico
-                var rcl = scored.Where(x => x.g >= threshold).ToList();
+            // RCL por umbral: alpha = 0 => greedy puro, alpha = 1 => aleatorio
+            double threshold = max - _alpha * (max - min);
+            List<int> rcl = new List<int>();
+            for (int i = 0; i < count; i++)
+            {
+                if (_scoreBuffer[i] >= threshold)
+                    rcl.Add(i);
+            }
 
-                int idx;
-                if (_graspType == GraspType.BiasedGRASP)
-                {
-                    rcl.Sort((a, b) => b.g.CompareTo(a.g));
-                    double p = Clamp(1.0 - _alpha, 0.05, 0.95);
-                    idx = RandomManager.NextGeometric(rcl.Count, p);
-                }
-                else
-                {
-                    idx = RandomManager.Next(rcl.Count, RandomType.Default);
-                }
+            if (_graspType == GraspType.BiasedGRASP)
+            {
+                // Se insertan barajados: PriorityList desempata por orden de inserción,
+                // así los empates quedan en orden aleatorio.
+                RandomManager.Shuffle(rcl);
 
-                int chosen = rcl[idx].id;
-                candidateList.Remove(chosen);
-                s.AddElement(chosen);
+                PriorityList<int> ranking = new PriorityList<int>();
+                foreach (int pos in rcl)
+                    ranking.Add(pos, (float)_scoreBuffer[pos]);
+
+                double p = Clamp(1.0 - _alpha, 0.05, 0.95);
+                int rank = RandomManager.NextGeometric(rcl.Count, p);
+                return ranking.GetElementAt(rank).ElementId;
+            }
+
+            return rcl[RandomManager.Next(rcl.Count, RandomType.Default)];
+        }
+
+        // ---------------- Búsqueda local ----------------
+
+        private Solution Improve(Solution s)
+        {
+            switch (_improvementType)
+            {
+                case ImprovementType.FirstImprovement: return LocalSearch(s, true);
+                case ImprovementType.BestImprovement: return LocalSearch(s, false);
+                default: throw new InvalidOperationException($"Invalid improvement type {_improvementType}");
             }
         }
 
-        private Solution Improve(Solution solution)
-        {
-            Solution bestSol = solution.Clone();
-
-            for (int impAtempts = 0; impAtempts < _nImprovements; impAtempts++)
-            {
-                switch(_improvementType)
-                {
-                    case ImprovementType.FirstImprovement:
-                        bestSol = FirstImprove(bestSol.Clone());
-                        break;
-
-                    case ImprovementType.BestImprovement:
-                        bestSol = BestImprove(bestSol.Clone());
-                        break;
-
-                    default:
-                        throw new InvalidOperationException($"Error: Invalid improvement type {_improvementType}");
-                }
-            }
-
-            return bestSol;
-        }
-
-        private Solution FirstImprove(Solution s) => LocalSearch(s, true);
-        private Solution BestImprove(Solution s) => LocalSearch(s, false);
-
+        // Vecindad swap; solo se aceptan vecinos estrictamente mejores.
         private Solution LocalSearch(Solution current, bool firstImprovement)
         {
             int n = _instance.GetElementCount();
-            bool improved;
+            BitSet all = new BitSet(_instance.GetFeatureCount());
+            all.Invert();                                   // elemento neutro del AND
 
-            do
+            while (true)
             {
-                improved = false;
-                int bestValue = current.GetMaxInterrsection();
-                int bestRem = -1, bestAdd = -1;
-
                 List<int> inSol = current.GetElements().ToList();
                 List<int> outSol = Enumerable.Range(0, n).Where(i => !current.ContainsElement(i)).ToList();
                 RandomManager.Shuffle(inSol);
                 RandomManager.Shuffle(outSol);
 
-                bool stop = false;
-                foreach (int rem in inSol)
+                int k = inSol.Count;
+                BitSet[] prefix = new BitSet[k + 1];
+                BitSet[] suffix = new BitSet[k + 1];
+                prefix[0] = all;
+                suffix[k] = all;
+                for (int i = 0; i < k; i++)
                 {
-                    BitSet without = IntersectionExcept(inSol, rem);
+                    prefix[i + 1] = prefix[i].Clone();
+                    prefix[i + 1].AndWith(_instance.GetFeaturesBitSetByElement(inSol[i]));
+                }
+                for (int i = k - 1; i >= 0; i--)
+                {
+                    suffix[i] = suffix[i + 1].Clone();
+                    suffix[i].AndWith(_instance.GetFeaturesBitSetByElement(inSol[i]));
+                }
+
+                int bestValue = current.GetMaxInterrsection();
+                int bestRem = -1, bestAdd = -1;
+                bool stop = false;
+
+                for (int i = 0; i < k && !stop; i++)
+                {
+                    // Cota: añadir un elemento nunca aumenta la intersección
+                    if (prefix[i].AndCount(suffix[i + 1]) <= bestValue) continue;
 
                     foreach (int add in outSol)
                     {
-                        int value = without.AndCount(_instance.GetFeaturesBitSetByElement(add));
-
+                        int value = prefix[i].AndCount(suffix[i + 1], _instance.GetFeaturesBitSetByElement(add));
                         if (value > bestValue)
                         {
-                            bestValue = value; bestRem = rem; bestAdd = add;
+                            bestValue = value; bestRem = inSol[i]; bestAdd = add;
                             if (firstImprovement) { stop = true; break; }
                         }
                     }
-                    if (stop) break;
                 }
 
-                if (bestRem >= 0)
-                {
-                    current = current.Clone();
-                    current.RemoveElement(bestRem);
-                    current.AddElement(bestAdd);
-                    improved = true;
-                }
-            } while (improved);
+                if (bestRem < 0) return current;
 
-            return current;
-        }
-
-        private BitSet IntersectionExcept(List<int> elements, int excluded)
-        {
-            BitSet result = null;
-            foreach (int e in elements)
-            {
-                if (e == excluded) continue;
-                if (result == null) result = _instance.GetFeaturesBitSetByElement(e).Clone();
-                else result.AndWith(_instance.GetFeaturesBitSetByElement(e));
+                current = current.Clone();
+                current.RemoveElement(bestRem);
+                current.AddElement(bestAdd);
             }
-            return result ?? new BitSet(_instance.GetFeatureCount());
-        }
-
-        private int GetGreedyValue(Solution solution, int elementId)
-        {
-            return solution.GetMaxInterrsectionWithElement(elementId);
-        }
-
-        private int AddRandomElementToSolution(Solution s, HashSet<int> candidateList)
-        {
-            if (candidateList.Count == 0)
-                return -1;
-
-            int index = RandomManager.Next(candidateList.Count, _randomType);
-            int element = candidateList.ElementAt(index);
-
-            candidateList.Remove(element);
-            s.AddElement(element);
-
-            return element;
         }
 
         private static double Clamp(double value, double min, double max)
@@ -238,17 +242,18 @@ namespace MaxInterventionK_Subsets
             return Math.Min(max, Math.Max(min, value));
         }
     }
-
-    public enum GraspType
-    {
-        GRASP,
-        BiasedGRASP
-    }
-
-    public enum ImprovementType
-    {
-        FirstImprovement,
-        BestImprovement,
-        None
-    }
 }
+
+public enum GraspType
+{
+    GRASP,
+    BiasedGRASP
+}
+
+public enum ImprovementType
+{
+    FirstImprovement,
+    BestImprovement,
+    None
+}
+

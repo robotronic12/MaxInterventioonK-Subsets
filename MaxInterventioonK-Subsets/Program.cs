@@ -125,15 +125,15 @@ namespace MaxInterventionK_Subsets
             algorithms.Add(new GRASP(instance, -1f, 10, GraspType.BiasedGRASP));
 
             // Experiment 3
-            algorithms.Add(new GRASP(instance, 0.25f, 10, 10, GraspType.GRASP, ImprovementType.FirstImprovement));
-            algorithms.Add(new GRASP(instance, 0.5f, 10, 10, GraspType.GRASP, ImprovementType.FirstImprovement));
-            algorithms.Add(new GRASP(instance, 0.75f, 10, 10, GraspType.GRASP, ImprovementType.FirstImprovement));
-            algorithms.Add(new GRASP(instance, -1f, 10, 10, GraspType.GRASP, ImprovementType.FirstImprovement));
+            algorithms.Add(new GRASP(instance, 0.25f, 10, GraspType.GRASP, ImprovementType.FirstImprovement));
+            algorithms.Add(new GRASP(instance, 0.5f, 10, GraspType.GRASP, ImprovementType.FirstImprovement));
+            algorithms.Add(new GRASP(instance, 0.75f, 10, GraspType.GRASP, ImprovementType.FirstImprovement));
+            algorithms.Add(new GRASP(instance, -1f, 10, GraspType.GRASP, ImprovementType.FirstImprovement));
 
-            algorithms.Add(new GRASP(instance, 0.25f, 10, 10, GraspType.GRASP, ImprovementType.BestImprovement));
-            algorithms.Add(new GRASP(instance, 0.5f, 10, 10, GraspType.GRASP, ImprovementType.BestImprovement));
-            algorithms.Add(new GRASP(instance, 0.75f, 10, 10, GraspType.GRASP, ImprovementType.BestImprovement));
-            algorithms.Add(new GRASP(instance, -1f, 10, 10, GraspType.GRASP, ImprovementType.BestImprovement));
+            algorithms.Add(new GRASP(instance, 0.25f, 10, GraspType.GRASP, ImprovementType.BestImprovement));
+            algorithms.Add(new GRASP(instance, 0.5f, 10, GraspType.GRASP, ImprovementType.BestImprovement));
+            algorithms.Add(new GRASP(instance, 0.75f, 10, GraspType.GRASP, ImprovementType.BestImprovement));
+            algorithms.Add(new GRASP(instance, -1f, 10, GraspType.GRASP, ImprovementType.BestImprovement));
 
             // Experiment 4
             algorithms.Add(new GRASP(instance, 0.25f, 10, 10, GraspType.BiasedGRASP, ImprovementType.FirstImprovement));
