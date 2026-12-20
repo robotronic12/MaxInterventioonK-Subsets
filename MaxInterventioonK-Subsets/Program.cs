@@ -77,10 +77,18 @@ namespace MaxInterventionK_Subsets
                 CleanOldResults();
             }
 
-            Parallel.ForEach(instanceFiles, instanceFile =>
+            const int NUM_SEEDS = 10;
+            for (int i = 0; i < NUM_SEEDS; i++)
             {
-                ExecuteInstance(instanceFile);
-            });
+                RandomManager.SetSeed(RandomManager.GetSeed() + 50);
+
+                Parallel.ForEach(instanceFiles, instanceFile =>
+                {
+                    ExecuteInstance(instanceFile);
+                });
+            }
+
+            
 
             Console.WriteLine("All instances have finished.");
 

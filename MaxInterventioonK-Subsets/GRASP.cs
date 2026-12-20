@@ -13,8 +13,6 @@ namespace MaxInterventionK_Subsets
 
         // Función greedy: g(e) = |intersección actual ∩ F(e)|, desempatada por |F(e)|.
         private readonly int[] _featureCountByElement;
-        private readonly long _scoreBase;
-        private readonly bool _useTieBreak;   // pon false para medir el efecto del desempate
         private readonly long[] _scoreBuffer;
 
         public GRASP(Instance instance, float alpha, int nIterations, GraspType GraspType, ImprovementType improvementType)
@@ -39,11 +37,6 @@ namespace MaxInterventionK_Subsets
             _featureCountByElement = new int[n];
             for (int e = 0; e < n; e++)
                 _featureCountByElement[e] = instance.GetFeaturesBitSetByElement(e).Count();
-
-            _scoreBase = instance.GetFeatureCount() + 1;
-            // La prioridad de PriorityList es float: la puntuación debe ser exacta (< 2^24)
-            _useTieBreak = _scoreBase * _scoreBase < (1L << 24);
-            _useTieBreak = false;
             _scoreBuffer = new long[n];
 
             _bestSolution = new Solution(instance);
@@ -118,12 +111,8 @@ namespace MaxInterventionK_Subsets
         private long GetScore(Solution s, int element)
         {
             int f = _featureCountByElement[element];
-
-            // Solución vacía: la intersección "actual" son todas las características,
-            // así que g(e) = |F(e)|.
             int g = s.GetElementCount() == 0 ? f : s.GetMaxInterrsectionWithElement(element);
-
-            return _useTieBreak ? g * _scoreBase + f : g;
+            return g;
         }
 
         // Devuelve la posición (dentro de candidates) del elemento elegido.
