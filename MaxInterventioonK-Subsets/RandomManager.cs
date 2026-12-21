@@ -6,20 +6,14 @@ namespace MaxInterventionK_Subsets
     public static class RandomManager
     {
         private static readonly object _sync = new object();
-        private static Random _random;
-        private static int _seed;
+        private static Random _random = new Random(_seed);
+        private static int _seed = 121212;
 
         /// <summary>
         /// Parámetro p que usa RandomType.Geometric cuando no se indica uno explícito.
         /// Mayor p = más sesgo hacia los primeros índices.
         /// </summary>
         public static double DefaultGeometricP { get; set; } = 0.3;
-
-        static RandomManager()
-        {
-            _seed = 121212;
-            _random = new Random(_seed);
-        }
 
         public static void SetSeed(int seed)
         {

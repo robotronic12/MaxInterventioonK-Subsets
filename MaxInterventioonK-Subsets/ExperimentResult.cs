@@ -18,6 +18,7 @@ namespace MaxInterventionK_Subsets
         public int MaxIntersection { get; set; }
         public int SolutionElements { get; set; }
         public double TimeMs { get; set; }
+        public int RandomSeed { get; set; }
 
         public ExperimentResult(
             string algorithmName,
@@ -26,7 +27,8 @@ namespace MaxInterventionK_Subsets
             int iterations,
             int maxIntersection,
             int solutionElements,
-            double timeMs)
+            double timeMs,
+            int randomSeed)
         {
             AlgorithmName = algorithmName;
             _ImprovementType = improvementType.ToString();
@@ -36,6 +38,7 @@ namespace MaxInterventionK_Subsets
             MaxIntersection = maxIntersection;
             SolutionElements = solutionElements;
             TimeMs = timeMs;
+            RandomSeed = randomSeed;
         }
 
         /// <summary>
@@ -74,7 +77,8 @@ namespace MaxInterventionK_Subsets
                     "Improvements;" +
                     "MaxIntersection;" +
                     "SolutionElements;" +
-                    "TimeMs");
+                    "TimeMs;" +
+                    "RandomSeed");
             }
 
             streamWriter.WriteLine(
@@ -85,7 +89,8 @@ namespace MaxInterventionK_Subsets
                 $"{Improvements};" +
                 $"{MaxIntersection};" +
                 $"{SolutionElements};" +
-                $"{TimeMs.ToString(CultureInfo.InvariantCulture)}");
+                $"{TimeMs.ToString(CultureInfo.InvariantCulture)};" +
+                $"{RandomSeed}");
 
             streamWriter.Close();
         }
