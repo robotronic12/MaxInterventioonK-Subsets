@@ -11,6 +11,7 @@ namespace MaxInterventionK_Subsets
         private GraspType _graspType;
         private ImprovementType _improvementType;
 
+        // Función greedy: g(e) = |intersección actual ∩ F(e)|, desempatada por |F(e)|.
         private readonly int[] _featureCountByElement;
         private readonly long[] _scoreBuffer;
 
@@ -72,7 +73,6 @@ namespace MaxInterventionK_Subsets
 
         public override void SaveExperimentResults(string path)
         {
-            int seed = RandomManager.GetSeed();
             ExperimentResult result = new ExperimentResult(
                 _algorithmName,
                 _improvementType,
@@ -80,8 +80,7 @@ namespace MaxInterventionK_Subsets
                 _nIterations,
                 _bestSolution.GetMaxInterrsection(),
                 _bestSolution.GetElementCount(),
-                _elapsedMilliseconds,
-                seed);
+                _elapsedMilliseconds);
 
             result.SaveResultCSV(path);
         }

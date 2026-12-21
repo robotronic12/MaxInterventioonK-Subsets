@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
-using System.Globalization;
 using System.Threading.Tasks;
 
 namespace MaxInterventionK_Subsets
@@ -11,9 +10,6 @@ namespace MaxInterventionK_Subsets
     {
         private static void Main(string[] args)
         {
-            CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
-            CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
-
             Stopwatch totalTime = Stopwatch.StartNew();
 
             string targetPath;
@@ -81,21 +77,18 @@ namespace MaxInterventionK_Subsets
                 CleanOldResults();
             }
 
-            const int NUM_SEEDS = 1;
+            const int NUM_SEEDS = 10;
             for (int i = 0; i < NUM_SEEDS; i++)
             {
+                RandomManager.SetSeed(RandomManager.GetSeed() + 50);
+
                 Parallel.ForEach(instanceFiles, instanceFile =>
                 {
                     ExecuteInstance(instanceFile);
                 });
-            
-                RandomManager.SetSeed(RandomManager.GetSeed() + 50);
             }
 
-            // foreach (var instanceFile in instanceFiles)
-            // {
-            //     ExecuteInstance(instanceFile);
-            // }
+            
 
             Console.WriteLine("All instances have finished.");
 

@@ -32,8 +32,7 @@ namespace MaxInterventionK_Subsets
                 1,
                 _bestSolution.GetMaxInterrsection(),
                 _bestSolution.GetElementCount(),
-                _elapsedMilliseconds,
-                -1);
+                _elapsedMilliseconds);
 
             result.SaveResultCSV(path);
         }
