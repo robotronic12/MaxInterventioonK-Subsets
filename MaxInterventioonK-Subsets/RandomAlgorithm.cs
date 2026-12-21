@@ -10,6 +10,7 @@ namespace MaxInterventionK_Subsets
     internal class RandomAlgorithm : AAlgorithm
     {
         private int _nIterations;
+        private readonly int[] _ids;
 
         public RandomAlgorithm(Instance instance, int n)
         {
@@ -17,6 +18,7 @@ namespace MaxInterventionK_Subsets
             _instance = instance;
             _nIterations = n;
 
+            _ids = Enumerable.Range(0, instance.GetElementCount()).ToArray();
             _bestSolution = new Solution(instance);
         }
 
@@ -26,7 +28,8 @@ namespace MaxInterventionK_Subsets
             {
                 Solution currentSolution = Construct(_instance);
 
-                if (currentSolution.GetMaxInterrsection() > _bestSolution.GetMaxInterrsection())
+                if (_bestSolution.GetElementCount() == 0 ||
+                    currentSolution.GetMaxInterrsection() > _bestSolution.GetMaxInterrsection())
                 {
                     _bestSolution = currentSolution;
                 }
@@ -37,6 +40,7 @@ namespace MaxInterventionK_Subsets
 
         public override void SaveExperimentResults(string path)
         {
+            int seed = RandomManager.GetSeed();
             ExperimentResult result = new ExperimentResult(
                 _algorithmName,
                 ImprovementType.None,
@@ -44,30 +48,23 @@ namespace MaxInterventionK_Subsets
                 _nIterations,
                 _bestSolution.GetMaxInterrsection(),
                 _bestSolution.GetElementCount(),
-                _elapsedMilliseconds);
+                _elapsedMilliseconds,
+                seed);
 
             result.SaveResultCSV(path);
         }
 
         private Solution Construct(Instance instance)
         {
-            // random se crea en una clase estastica para poder aplicar semilla para todos los algoritmos
+            int n = instance.GetElementCount();
+            int k = Math.Min(instance.GetK(), n);
             Solution s = new Solution(instance);
-            HashSet<int> candidateList = new HashSet<int>();
-            for (int i = 0; i < instance.GetElementCount(); i++)
-            {
-                candidateList.Add(i);
-            }
 
-            while (s.GetElementCount() < instance.GetK() && candidateList.Count > 0)
+            for (int i = 0; i < k; i++)
             {
-                int index = RandomManager.Next(candidateList.Count);
-                int element = candidateList.ElementAt(index);
-                if(s.GetMaxInterrsectionWithElement(element) > 0 || s.GetElementCount() == 0)
-                {
-                    s.AddElement(element);
-                }
-                candidateList.Remove(element);
+                int j = RandomManager.Next(i, n);
+                int tmp = _ids[i]; _ids[i] = _ids[j]; _ids[j] = tmp;
+                s.AddElement(_ids[i]);
             }
 
             return s;
