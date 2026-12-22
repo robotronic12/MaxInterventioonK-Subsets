@@ -132,7 +132,6 @@ namespace MaxInterventionK_Subsets
         private void UpdateBest(Solution s)
         {
             // El primer caso evita quedarse con la solución vacía si todas valen 0.
-            // No hace falta Clone: ninguna solución se modifica después de pasar por aquí.
             if (_bestSolution.GetElementCount() == 0 ||
                 s.GetMaxInterrsection() > _bestSolution.GetMaxInterrsection())
             {
