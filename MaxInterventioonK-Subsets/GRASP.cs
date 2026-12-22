@@ -86,8 +86,6 @@ namespace MaxInterventionK_Subsets
             result.SaveResultCSV(path);
         }
 
-        // ---------------- Construcción ----------------
-
         private Solution Construct()
         {
             Solution s = new Solution(_instance);
@@ -157,8 +155,6 @@ namespace MaxInterventionK_Subsets
             return rcl[RandomManager.Next(rcl.Count, RandomType.Default)];
         }
 
-        // ---------------- Búsqueda local ----------------
-
         private Solution Improve(Solution s)
         {
             switch (_improvementType)
@@ -169,12 +165,11 @@ namespace MaxInterventionK_Subsets
             }
         }
 
-        // Vecindad swap; solo se aceptan vecinos estrictamente mejores.
         private Solution LocalSearch(Solution current, bool firstImprovement)
         {
             int n = _instance.GetElementCount();
             BitSet all = new BitSet(_instance.GetFeatureCount());
-            all.Invert();                                   // elemento neutro del AND
+            all.Invert();
 
             while (true)
             {
@@ -213,8 +208,15 @@ namespace MaxInterventionK_Subsets
                         int value = prefix[i].AndCount(suffix[i + 1], _instance.GetFeaturesBitSetByElement(add));
                         if (value > bestValue)
                         {
-                            bestValue = value; bestRem = inSol[i]; bestAdd = add;
-                            if (firstImprovement) { stop = true; break; }
+                            bestValue = value; 
+                            bestRem = inSol[i]; 
+                            bestAdd = add;
+
+                            if (firstImprovement) 
+                            { 
+                                stop = true;
+                                break; 
+                            }
                         }
                     }
                 }
