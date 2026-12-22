@@ -13,10 +13,9 @@ namespace MaxInterventionK_Subsets
         public string AlgorithmName { get; set; }
         public string _ImprovementType { get; set; }
         public float Alpha { get; set; }
+        public float Beta { get; set; }
         public int Iterations { get; set; }
-        public int Improvements { get; set; }
         public int MaxIntersection { get; set; }
-        public int SolutionElements { get; set; }
         public double TimeMs { get; set; }
         public int RandomSeed { get; set; }
 
@@ -24,22 +23,38 @@ namespace MaxInterventionK_Subsets
             string algorithmName,
             ImprovementType improvementType,
             float alpha,
+            float beta,
             int iterations,
             int maxIntersection,
-            int solutionElements,
             double timeMs,
             int randomSeed)
         {
             AlgorithmName = algorithmName;
             _ImprovementType = improvementType.ToString();
             Alpha = alpha;
+            Beta = beta;
             Iterations = iterations;
-            Improvements = improvementType == ImprovementType.None ? 0 : 1;
             MaxIntersection = maxIntersection;
-            SolutionElements = solutionElements;
             TimeMs = timeMs;
             RandomSeed = randomSeed;
         }
+
+        public ExperimentResult(
+            string algorithmName,
+            ImprovementType improvementType,
+            float alpha,
+            int iterations,
+            int maxIntersection,
+            double timeMs,
+            int randomSeed) : this(algorithmName, improvementType, alpha, -1, iterations, maxIntersection, timeMs, randomSeed) { }
+
+        public ExperimentResult(
+            string algorithmName,
+            float alpha,
+            int iterations,
+            int maxIntersection,
+            double timeMs,
+            int randomSeed) : this(algorithmName, ImprovementType.None, alpha, -1, iterations, maxIntersection, timeMs, randomSeed) { }
 
         /// <summary>
         /// Saves the result of the experiments in a csv format
@@ -73,10 +88,9 @@ namespace MaxInterventionK_Subsets
                     "AlgorithmName;" +
                     "ImprovementType;" +
                     "Alpha;" +
+                    "Beta;" +
                     "Iterations;" +
-                    "Improvements;" +
                     "MaxIntersection;" +
-                    "SolutionElements;" +
                     "TimeMs;" +
                     "RandomSeed");
             }
@@ -85,10 +99,9 @@ namespace MaxInterventionK_Subsets
                 $"{AlgorithmName};" +
                 $"{_ImprovementType};" +
                 $"{Alpha.ToString(CultureInfo.InvariantCulture)};" +
+                $"{Beta.ToString(CultureInfo.InvariantCulture)};" +
                 $"{Iterations};" +
-                $"{Improvements};" +
                 $"{MaxIntersection};" +
-                $"{SolutionElements};" +
                 $"{TimeMs.ToString(CultureInfo.InvariantCulture)};" +
                 $"{RandomSeed}");
 

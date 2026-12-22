@@ -43,11 +43,9 @@ namespace MaxInterventionK_Subsets
             int seed = RandomManager.GetSeed();
             ExperimentResult result = new ExperimentResult(
                 _algorithmName,
-                ImprovementType.None,
                 -1,
                 _nIterations,
                 _bestSolution.GetMaxInterrsection(),
-                _bestSolution.GetElementCount(),
                 _elapsedMilliseconds,
                 seed);
 

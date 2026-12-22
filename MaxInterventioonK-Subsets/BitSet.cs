@@ -282,6 +282,24 @@ namespace MaxInterventionK_Subsets
             return true;
         }
 
+        /// <summary>Copia el contenido de otro BitSet del mismo tamaño.</summary>
+        public void CopyFrom(BitSet other)
+        {
+            if (other == null) throw new ArgumentNullException(nameof(other));
+            if (_bitsCount != other._bitsCount) throw new ArgumentException("The bit sets must have the same size.");
+            Array.Copy(other._words, _words, _words.Length);
+        }
+
+        /// <summary>this = a AND b, en una sola pasada y sin asignar memoria.</summary>
+        public void SetAnd(BitSet a, BitSet b)
+        {
+            if (_bitsCount != a._bitsCount || _bitsCount != b._bitsCount)
+                throw new ArgumentException("The bit sets must have the same size.");
+
+            for (int i = 0; i < _words.Length; i++)
+                _words[i] = a._words[i] & b._words[i];
+        }
+
         private void ValidateId(int id)
         {
             if (id < 0 ||

@@ -95,5 +95,11 @@ namespace MaxInterventionK_Subsets
             _items.Remove(candidate);
             return candidate;
         }
+
+        public void Clear()
+        {
+            _items.Clear();
+            _nextInsertionOrder = 0;
+        }
     }
 }

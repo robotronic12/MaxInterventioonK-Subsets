@@ -138,6 +138,12 @@ namespace MaxInterventionK_Subsets
             return copy;
         }
 
+        public void CopyElementsTo(List<int> target)
+        {
+            target.Clear();
+            target.AddRange(_elements);
+        }
+
         private void RecomputeCommonFeatures()
         {
             bool first = true;
