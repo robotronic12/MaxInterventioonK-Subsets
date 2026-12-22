@@ -61,8 +61,7 @@ namespace MaxInterventionK_Subsets
                     currentSolution = Improve(currentSolution);
 
                 // El primer caso evita quedarse con la solución vacía si todas valen 0
-                if (_bestSolution.GetElementCount() == 0 ||
-                    currentSolution.GetMaxInterrsection() > _bestSolution.GetMaxInterrsection())
+                if (_bestSolution.GetElementCount() == 0 || currentSolution.GetMaxInterrsection() > _bestSolution.GetMaxInterrsection())
                 {
                     _bestSolution = currentSolution;
                 }
@@ -97,7 +96,7 @@ namespace MaxInterventionK_Subsets
                 int pos = SelectCandidatePosition(s, candidates);
                 int chosen = candidates[pos];
 
-                int last = candidates.Count - 1;      // borrado O(1) por intercambio
+                int last = candidates.Count - 1;
                 candidates[pos] = candidates[last];
                 candidates.RemoveAt(last);
 
