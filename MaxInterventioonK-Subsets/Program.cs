@@ -171,14 +171,8 @@ namespace MaxInterventionK_Subsets
             // Experiment 5
             List<GraspType> graspTypes = new List<GraspType> { GraspType.IteratedGreedy, GraspType.BiasedGRASP };
             // IG con reinicio por iteración (tu diseño original, 10 iteraciones)
-            foreach (float b in new[] { 0.1f, 0.2f, 0.3f, 0.4f, 0.5f, 0.6f, 0.7f })
+            foreach (float b in new[] { 0.1f, 0.2f, 0.3f, 0.4f, 0.5f, 0.6f, 0.7f, 0.8f, 0.9f })
                 algorithms.Add(new GRASP(instance, 0.25f, b, 10, graspTypes, ImprovementType.BestImprovement));
-
-            // Ablación de aceptación (solo mejora)
-            // algorithms.Add(new GRASP(instance, 0.25f, 0.4f, 10, graspTypes, ImprovementType.BestImprovement, false));
-
-            // IG puro como referencia (una construcción y 10 ciclos): es el que acabas de ejecutar
-            // algorithms.Add(new GRASP(instance, 0.25f, 0.5f, 10, graspTypes, ImprovementType.BestImprovement, true, false));
 
             // ToList(): se recorre una copia, así podemos quitar de 'algorithms' los que fallen
             foreach (IAlgorithm algorithm in algorithms.ToList())

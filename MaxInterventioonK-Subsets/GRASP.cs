@@ -11,8 +11,6 @@ namespace MaxInterventionK_Subsets
         private int _nIterations;
         private List<GraspType> _graspType;
         private ImprovementType _improvementType;
-        private readonly bool _acceptEqual;
-        private readonly bool _restartEachIteration;   // true: cada iteración empieza con una construcción nueva
 
         private readonly int[] _featureCountByElement;
         private readonly long[] _scoreBuffer;
@@ -30,7 +28,7 @@ namespace MaxInterventionK_Subsets
 
 
         public GRASP(Instance instance, float alpha, float beta, int nIterations, List<GraspType> GraspTypes,
-             ImprovementType improvementType, bool acceptEqual = true, bool restartEachIteration = true)
+             ImprovementType improvementType)
         {
             if (alpha > 1)
                 throw new ArgumentOutOfRangeException(nameof(alpha), "Alpha must be at most 1");
@@ -39,7 +37,6 @@ namespace MaxInterventionK_Subsets
             _beta = beta;
             _nIterations = nIterations;
             _improvementType = improvementType;
-            _acceptEqual = acceptEqual;
 
             _graspType = GraspTypes;
 
@@ -49,14 +46,8 @@ namespace MaxInterventionK_Subsets
             if (_graspType.Contains(GraspType.GRASP) && _graspType.Contains(GraspType.BiasedGRASP))
                 throw new ArgumentException("Cannot specify both GRASP and BiasedGRASP types", nameof(GraspTypes));
 
-            _restartEachIteration = restartEachIteration;
 
                 _algorithmName = _graspType[0].ToString();
-            if (_graspType.Contains(GraspType.IteratedGreedy))
-            {
-                if (!_restartEachIteration) _algorithmName += "Pure";
-                if (!_acceptEqual) _algorithmName += "Strict";
-            }
 
             _extraInfo = $"Improvement Type: {_improvementType.ToString()}\n";
 
@@ -120,31 +111,20 @@ namespace MaxInterventionK_Subsets
             if (_beta < 0)
                 _beta = 0.1f + 0.4f * RandomManager.Value();
 
-            Solution current = null;
-
             for (int i = 0; i < _nIterations; i++)
             {
-                // Construcción (en cada iteración, o solo en la primera si es IG puro)
-                if (_restartEachIteration || current == null)
-                {
-                    current = Construct();
-                    if (_improvementType != ImprovementType.None)
-                        current = Improve(current);
-                    UpdateBest(current);
-                }
+                // Construcción nueva en cada iteración (GRASP) + búsqueda local
+                Solution current = Construct();
+                if (_improvementType != ImprovementType.None)
+                    current = Improve(current);
+                UpdateBest(current);
 
                 // Un ciclo de destrucción / reconstrucción sobre una copia
                 Solution candidate = Destruct(current.Clone(), _beta);
                 candidate = Construct(candidate);
                 if (_improvementType != ImprovementType.None)
                     candidate = Improve(candidate);
-
-                int candidateValue = candidate.GetMaxInterrsection();
-                int currentValue = current.GetMaxInterrsection();
-                if (_acceptEqual ? candidateValue >= currentValue : candidateValue > currentValue)
-                    current = candidate;
-
-                UpdateBest(current);
+                UpdateBest(candidate);
             }
             return _bestSolution;
         }
